@@ -155,13 +155,8 @@ class Collection(_TAXIIEndpoint):
 
     @property
     def can_write(self):
-        self._ensure_loaded()
-        return self._can_write
-
-    @property
-    def media_types(self):
-        self._ensure_loaded()
-        return self._media_types
+        """TODO: Implement this function"""
+        pass
 
     @property
     def objects_url(self):
@@ -209,69 +204,12 @@ class Collection(_TAXIIEndpoint):
         url = self.objects_url + str(obj_id) + '/'
         return self._conn.get(url, accept=MEDIA_TYPE_STIX_V20)
 
-    def add_objects(self, bundle, wait_for_completion=True, poll_interval=1,
-                    timeout=60):
-        """Implement the ``Add Objects`` endpoint (sectdion 5.4)
-
-        Add objects to the collection.  This may be performed either
-        synchronously or asynchronously.  To add asynchronously, set
-        wait_for_completion to False.  If False, the latter two args are
-        unused.  If the caller wishes to monitor the status of the addition,
-        it may do so in its own way.  To add synchronously, set
-        wait_for_completion to True, and optionally set the poll and timeout
-        intervals.  After initiating the addition, the caller will block,
-        and the TAXII "status" service will be polled until the timeout
-        expires, or the operation completes.
-
-        :param bundle: A STIX bundle with the objects to add (JSON as it would
-            be parsed into native Python).
-        :param wait_for_completion: Whether to wait for the add operation to
-            complete before returning
-        :param poll_interval: If waiting for completion, how often to poll
-            the status service (seconds)
-        :param timeout: If waiting for completion, how long to poll until
-            giving up (seconds).  Use <= 0 to wait forever.
-        :return: If wait_for_completion is False, a Status object corresponding
-            to the initial status data returned from the service, is returned.
-            The status may not yet be complete at this point.  If
-            wait_for_completion is True, a Status object corresponding to the
-            completed operation is returned if it didn't time out; otherwise
-            a Status object corresponding to the most recent data obtained
-            before the timeout, is returned.
-        """
-        self._verify_can_write()
-        headers = {
-            u"Accept": MEDIA_TYPE_TAXII_V20,
-            u"Content-Type": MEDIA_TYPE_STIX_V20,
-        }
-        status_json = self._conn.post(self.objects_url, headers=headers, json=bundle)
-
-        status_url = urlparse.urljoin(self.url, u"../../status/{}".format(
-            status_json[u"id"]))
-
-        status = Status(url=status_url, conn=self._conn, **status_json)
-
-        if not wait_for_completion or status.status == u"complete":
-            return status
-
-        # TODO: consider moving this to a "Status.wait_until_final()" function.
-        start_time = time.time()
-        elapsed = 0
-        while status.status != u"complete" and \
-                (timeout <= 0 or elapsed < timeout):
-            time.sleep(poll_interval)
-            status.refresh()
-            elapsed = time.time() - start_time
-
-        return status
-
     def get_manifest(self, filters=None):
         """Implement the ``Get Object Manifests`` endpoint (section 5.6)."""
         # TODO: add filters
         self._verify_can_read()
         return self._conn.get(self.url + 'manifest/',
                               accept=MEDIA_TYPE_TAXII_V20)
-
 
 class ApiRoot(_TAXIIEndpoint):
     """Information about a TAXII API Root.

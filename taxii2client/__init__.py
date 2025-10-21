@@ -140,8 +140,8 @@ class Collection(_TAXIIEndpoint):
 
     @property
     def title(self):
-        self._ensure_loaded()
-        return self._title
+        """TODO: Implement this function"""
+        pass
 
     @property
     def description(self):

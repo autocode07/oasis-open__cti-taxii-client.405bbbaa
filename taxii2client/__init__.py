@@ -172,12 +172,8 @@ class Collection(_TAXIIEndpoint):
         if media_types is None:
             media_types = []
         self._id = id
-        # TODO: ensure id doesn't change (or at least matches self.url)
-        self._title = title
         self._description = description
-        self._can_read = can_read
         self._can_write = can_write
-        self._media_types = media_types
 
     def _ensure_loaded(self):
         if not self._loaded:

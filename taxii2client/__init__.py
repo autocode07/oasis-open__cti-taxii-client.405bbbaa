@@ -106,6 +106,38 @@ class Collection(_TAXIIEndpoint):
     undesirable, you may manually create Collection instances.
     """
 
+    def _ensure_loaded(self):
+        if not self._loaded:
+            self.refresh()
+
+    @property
+    def media_types(self):
+        self._ensure_loaded()
+        return self._media_types
+
+    def _populate_fields(self, id=None, title=None, description=None,
+                         can_read=None, can_write=None, media_types=None):
+        if media_types is None:
+            media_types = []
+        self._id = id
+        # TODO: ensure id doesn't change (or at least matches self.url)
+        self._title = title
+        self._description = description
+        self._can_read = can_read
+        self._can_write = can_write
+        self._media_types = media_types
+
+    @property
+    def objects_url(self):
+        return self.url + 'objects/'
+
+    def get_manifest(self, filters=None):
+        """Implement the ``Get Object Manifests`` endpoint (section 5.6)."""
+        # TODO: add filters
+        self._verify_can_read()
+        return self._conn.get(self.url + 'manifest/',
+                              accept=MEDIA_TYPE_TAXII_V20)
+
     def __init__(self, url, user=None, password=None, conn=None, **kwargs):
         """
         Initialize a new Collection.  Either user/password or conn may be
@@ -133,82 +165,6 @@ class Collection(_TAXIIEndpoint):
             self._populate_fields(**kwargs)
             self._loaded = True
 
-    @property
-    def id(self):
-        self._ensure_loaded()
-        return self._id
-
-    @property
-    def title(self):
-        self._ensure_loaded()
-        return self._title
-
-    @property
-    def description(self):
-        self._ensure_loaded()
-        return self._description
-
-    @property
-    def can_read(self):
-        self._ensure_loaded()
-        return self._can_read
-
-    @property
-    def can_write(self):
-        self._ensure_loaded()
-        return self._can_write
-
-    @property
-    def media_types(self):
-        self._ensure_loaded()
-        return self._media_types
-
-    @property
-    def objects_url(self):
-        return self.url + 'objects/'
-
-    def _populate_fields(self, id=None, title=None, description=None,
-                         can_read=None, can_write=None, media_types=None):
-        if media_types is None:
-            media_types = []
-        self._id = id
-        # TODO: ensure id doesn't change (or at least matches self.url)
-        self._title = title
-        self._description = description
-        self._can_read = can_read
-        self._can_write = can_write
-        self._media_types = media_types
-
-    def _ensure_loaded(self):
-        if not self._loaded:
-            self.refresh()
-
-    def _verify_can_read(self):
-        if not self.can_read:
-            raise AccessError(u"Collection '%s' does not allow reading." % self.url)
-
-    def _verify_can_write(self):
-        if not self.can_write:
-            raise AccessError(u"Collection '%s' does not allow writing." % self.url)
-
-    def refresh(self):
-        response = self._conn.get(self.url, accept=MEDIA_TYPE_TAXII_V20)
-        self._populate_fields(**response)
-
-        self._loaded = True
-
-    def get_objects(self, filters=None):
-        """Implement the ``Get Objects`` endpoint (section 5.3)"""
-        # TODO: add filters
-        self._verify_can_read()
-        return self._conn.get(self.objects_url, accept=MEDIA_TYPE_STIX_V20)
-
-    def get_object(self, obj_id):
-        """Implement the ``Get an Object`` endpoint (section 5.5)"""
-        self._verify_can_read()
-        url = self.objects_url + str(obj_id) + '/'
-        return self._conn.get(url, accept=MEDIA_TYPE_STIX_V20)
-
     def add_objects(self, bundle, wait_for_completion=True, poll_interval=1,
                     timeout=60):
         """Implement the ``Add Objects`` endpoint (sectdion 5.4)
@@ -227,6 +183,7 @@ class Collection(_TAXIIEndpoint):
             be parsed into native Python).
         :param wait_for_completion: Whether to wait for the add operation to
             complete before returning
+      re returning
         :param poll_interval: If waiting for completion, how often to poll
             the status service (seconds)
         :param timeout: If waiting for completion, how long to poll until
@@ -265,13 +222,56 @@ class Collection(_TAXIIEndpoint):
 
         return status
 
-    def get_manifest(self, filters=None):
-        """Implement the ``Get Object Manifests`` endpoint (section 5.6)."""
+    @property
+    def can_read(self):
+        self._ensure_loaded()
+        return self._can_read
+
+    def _verify_can_write(self):
+        if not self.can_write:
+            raise AccessError(u"Collection '%s' does not allow writing." % self.url)
+
+    @property
+    def id(self):
+        self._ensure_loaded()
+        return self._id
+
+    def _verify_can_read(self):
+        if not self.can_read:
+            raise AccessError(u"Collection '%s' does not allow reading." % self.url)
+
+    def get_objects(self, filters=None):
+        """Implement the ``Get Objects`` endpoint (section 5.3)"""
         # TODO: add filters
         self._verify_can_read()
-        return self._conn.get(self.url + 'manifest/',
-                              accept=MEDIA_TYPE_TAXII_V20)
+        return self._conn.get(self.objects_url, accept=MEDIA_TYPE_STIX_V20)
 
+    def get_object(self, obj_id):
+        """Implement the ``Get an Object`` endpoint (section 5.5)"""
+        self._verify_can_read()
+        url = self.objects_url + str(obj_id) + '/'
+        return self._conn.get(url, accept=MEDIA_TYPE_STIX_V20)
+
+    @property
+    def title(self):
+        self._ensure_loaded()
+        return self._title
+
+    @property
+    def description(self):
+        self._ensure_loaded()
+        return self._description
+
+    @property
+    def can_write(self):
+        """TODO: Implement this function"""
+        pass
+
+    def refresh(self):
+        response = self._conn.get(self.url, accept=MEDIA_TYPE_TAXII_V20)
+        self._populate_fields(**response)
+
+        self._loaded = True
 
 class ApiRoot(_TAXIIEndpoint):
     """Information about a TAXII API Root.

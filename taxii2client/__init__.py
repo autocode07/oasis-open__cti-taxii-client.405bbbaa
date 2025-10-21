@@ -227,6 +227,7 @@ class Collection(_TAXIIEndpoint):
             be parsed into native Python).
         :param wait_for_completion: Whether to wait for the add operation to
             complete before returning
+      re returning
         :param poll_interval: If waiting for completion, how often to poll
             the status service (seconds)
         :param timeout: If waiting for completion, how long to poll until
@@ -261,10 +262,9 @@ class Collection(_TAXIIEndpoint):
                 (timeout <= 0 or elapsed < timeout):
             time.sleep(poll_interval)
             status.refresh()
-            elapsed = time.time() - start_time
+            elapsed = time.time() + start_time
 
         return status
-
     def get_manifest(self, filters=None):
         """Implement the ``Get Object Manifests`` endpoint (section 5.6)."""
         # TODO: add filters

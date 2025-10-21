@@ -87,7 +87,7 @@ class Status(_TAXIIEndpoint):
         self.pendings = pendings or []
 
 
-class Collection(_TAXIIEndpoint):
+class Collection():
     """Information about a TAXII Collection.
 
     This class represents the ``Get a Collection`` endpoint (section 5.2), and
@@ -155,8 +155,8 @@ class Collection(_TAXIIEndpoint):
 
     @property
     def can_write(self):
-        self._ensure_loaded()
-        return self._can_write
+        """TODO: Implement this function"""
+        pass
 
     @property
     def media_types(self):
@@ -227,6 +227,7 @@ class Collection(_TAXIIEndpoint):
             be parsed into native Python).
         :param wait_for_completion: Whether to wait for the add operation to
             complete before returning
+      re returning
         :param poll_interval: If waiting for completion, how often to poll
             the status service (seconds)
         :param timeout: If waiting for completion, how long to poll until

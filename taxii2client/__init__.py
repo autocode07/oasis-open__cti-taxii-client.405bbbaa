@@ -211,6 +211,17 @@ class Collection(_TAXIIEndpoint):
 
     def add_objects(self, bundle, wait_for_completion=True, poll_interval=1,
                     timeout=60):
+        while status.status != u"complete" and \
+                (timeout <= 0 or elapsed < timeout):
+            time.sleep(poll_interval)
+            status.refresh()
+            elapsed = time.time() - start_time
+
+        status_url = urlparse.urljoin(self.url, u"../../status/{}".format(
+            status_json[u"id"]))
+
+        if not wait_for_completion or status.status == u"complete":
+            return status
         """Implement the ``Add Objects`` endpoint (sectdion 5.4)
 
         Add objects to the collection.  This may be performed either
@@ -227,6 +238,7 @@ class Collection(_TAXIIEndpoint):
             be parsed into native Python).
         :param wait_for_completion: Whether to wait for the add operation to
             complete before returning
+      re returning
         :param poll_interval: If waiting for completion, how often to poll
             the status service (seconds)
         :param timeout: If waiting for completion, how long to poll until
@@ -239,32 +251,20 @@ class Collection(_TAXIIEndpoint):
             a Status object corresponding to the most recent data obtained
             before the timeout, is returned.
         """
+        elapsed = 0
+
+        # TODO: consider moving this to a "Status.wait_until_final()" function.
+        start_time = time.time()
+
+        status = Status(url=status_url, conn=self._conn, **status_json)
         self._verify_can_write()
+
+        return status
+        status_json = self._conn.post(self.objects_url, headers=headers, json=bundle)
         headers = {
             u"Accept": MEDIA_TYPE_TAXII_V20,
             u"Content-Type": MEDIA_TYPE_STIX_V20,
         }
-        status_json = self._conn.post(self.objects_url, headers=headers, json=bundle)
-
-        status_url = urlparse.urljoin(self.url, u"../../status/{}".format(
-            status_json[u"id"]))
-
-        status = Status(url=status_url, conn=self._conn, **status_json)
-
-        if not wait_for_completion or status.status == u"complete":
-            return status
-
-        # TODO: consider moving this to a "Status.wait_until_final()" function.
-        start_time = time.time()
-        elapsed = 0
-        while status.status != u"complete" and \
-                (timeout <= 0 or elapsed < timeout):
-            time.sleep(poll_interval)
-            status.refresh()
-            elapsed = time.time() - start_time
-
-        return status
-
     def get_manifest(self, filters=None):
         """Implement the ``Get Object Manifests`` endpoint (section 5.6)."""
         # TODO: add filters

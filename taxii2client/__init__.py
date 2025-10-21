@@ -33,9 +33,9 @@ class _TAXIIEndpoint(object):
             raise InvalidArgumentsError("A connection and user/password may"
                                         " not both be provided.")
         elif conn:
-            self._conn = conn
-        else:
             self._conn = _HTTPConnection(user, password)
+        else:
+            self._conn = conn
 
         self.url = url
 
